@@ -7,6 +7,8 @@ import org.openqa.selenium.support.ui.WebDriverWait;
 import java.time.Duration;
 import java.util.List;
 
+import static org.openqa.selenium.By.cssSelector;
+
 public class PageOrder {
     private final WebDriver driver;
     private final WebDriverWait wait;
@@ -16,11 +18,13 @@ public class PageOrder {
     private static final By SURNAME_FIELD_LOCATOR = By.xpath("//input[@placeholder='* Фамилия']");
     private static final By ADDRESS_FIELD_LOCATOR = By.xpath("//input[@placeholder='* Адрес: куда привезти заказ']");
     private static final By METRO_STATION_INPUT_LOCATOR =
-            By.cssSelector("input[placeholder*='Станция метро']");
+            cssSelector("input[placeholder*='Станция метро']");
     private static final By PHONE_FIELD_LOCATOR = By.xpath("//input[@placeholder='* Телефон: на него позвонит курьер']");
     private static final By DATE_FIELD_LOCATOR = By.xpath("//input[@placeholder='* Когда привезти самокат']");
+
     private static final By RENT_PERIOD_DROPDOWN_BUTTON = By.className("Dropdown-placeholder");
-    private static final String RENT_PERIOD = "//div[contains(@class, 'Dropdown-menu')]//div[text()='%s']";
+    private static final By RENT_PERIOD_DROPDOWN_MENU = By.cssSelector(".Dropdown-option");
+    private static final By RENT_PERIOD_LOCATOR = By.cssSelector(".Dropdown-menu");
     private static final By COMMENT_FIELD_LOCATOR = By.xpath("//input[@placeholder='Комментарий для курьера']");
 
     // Локаторы для выбора цвета
@@ -29,9 +33,9 @@ public class PageOrder {
 
     // Локаторы кнопок
     private static final By NEXT_BUTTON_LOCATOR = By.xpath("//button[contains(text(), 'Далее')]");
-    private By orderButtonTopLocator = By.cssSelector("div.Header_Nav__AGCXC > button.Button_Button__ra12g");
+    private static final By ORDER_BUTTON_TOP_LOCATOR = cssSelector("div.Header_Nav__AGCXC > button.Button_Button__ra12g");
     private static final By ORDER_BUTTON_BOTTOM_LOCATOR =
-            By.cssSelector(".Home_FinishButton__1_cWm button");
+            cssSelector(".Home_FinishButton__1_cWm button");
 
     private static final By ORDER_CONFIRMATION_BUTTON =
             By.xpath("//button[contains(@class, 'Button_Middle') and contains(text(), 'Заказать')]");
@@ -86,7 +90,7 @@ public class PageOrder {
         try {
             stationElement = wait.until(ExpectedConditions.elementToBeClickable(stationOptionLocator));
         } catch (TimeoutException e) {
-            List<WebElement> availableOptions = driver.findElements(By.cssSelector(".select-search-option"));
+            List<WebElement> availableOptions = driver.findElements(cssSelector(".select-search-option"));
             for (WebElement option : availableOptions) {
             }
             throw new RuntimeException(
@@ -131,42 +135,32 @@ public class PageOrder {
         WebElement dropdownButton = wait.until(
                 (ExpectedConditions.elementToBeClickable(RENT_PERIOD_DROPDOWN_BUTTON)));
         dropdownButton.click();
+        wait.until(ExpectedConditions.presenceOfElementLocated(RENT_PERIOD_LOCATOR));
         System.out.println("Выпадающий список сроков аренды открыт.");
 
         // появление списка
-        try {
-            wait.until(ExpectedConditions.visibilityOfElementLocated(RENT_PERIOD_DROPDOWN_BUTTON));
-            System.out.println("Список сроков аренды загружен.");
-        } catch (TimeoutException e) {
-            throw new RuntimeException("Выпадающий список сроков аренды не появился после клика", e);
-        }
+        List<WebElement> options = driver.findElements(RENT_PERIOD_DROPDOWN_MENU);
 
-        // нужный срок аренды в списке
-        By periodOptionLocator = By.xpath(String.format(RENT_PERIOD, period));
-        WebElement periodOption;
-        try {
+        for (WebElement option : options) {
+            String optionText = option.getText().trim();
+            if (optionText.isEmpty())
+                continue;
 
-            periodOption = wait.until(ExpectedConditions.elementToBeClickable(periodOptionLocator));
-        } catch (TimeoutException e) {
-            List<WebElement> availableOptions = driver.findElements(By.cssSelector(".rent-period-option"));
-            for (WebElement option : availableOptions) {
+            if (optionText.equalsIgnoreCase(period)) {
+                option.click();
+                System.out.println("Выбран срок аренды: " + optionText);
+                return;
             }
-            throw new RuntimeException(
-                    (String.format("Срок аренды '%s' не найден в выпадающем списке", period)), e);
+        }
+        StringBuilder availableOptionsText = new StringBuilder("Доступные варианты:\n");
+        for (int i = 0; i < options.size(); i++) {
+            String t = options.get(i).getText().trim();
+            availableOptionsText.append("  ").append(i + 1).append(". ").append(t.isEmpty() ? "(пустой)" : t).append("\n");
         }
 
-        // Прокручиваем к элементу, выравнивая по центру
-        ((JavascriptExecutor) driver).executeScript(
-                ("arguments[0].scrollIntoView({block: 'center', inline: 'start'});"),
-                periodOption);
-
-        // Кликаем по элементу через JavaScript
-        try {
-            periodOption.click();
-            System.out.println("Срок аренды '" + period + "' выбран из списка.");
-        } catch (Exception clickException) {
-            ((JavascriptExecutor) driver).executeScript("arguments[0].click();", periodOption);
-        }
+        throw new IllegalArgumentException(
+                String.format("Срок аренды '%s' не найден в списке.\n%s", period, availableOptionsText.toString())
+        );
     }
 
     public void fillComment(String comment) {
@@ -201,11 +195,11 @@ public class PageOrder {
     public void clickOrderButtonTop() {
         System.out.println("Кликнуть верхнюю кнопку 'Заказать'");
         try {
-            WebElement button = wait.until(ExpectedConditions.elementToBeClickable(orderButtonTopLocator));
+            WebElement button = wait.until(ExpectedConditions.elementToBeClickable(ORDER_BUTTON_TOP_LOCATOR));
             button.click();
             System.out.println("Верхняя кнопка 'Заказать' нажата.");
         } catch (TimeoutException e) {
-            System.err.println("Ошибка: Верхняя кнопка 'Заказать' не найдена или не кликабельна. Локатор: " + orderButtonTopLocator);
+            System.err.println("Ошибка: Верхняя кнопка 'Заказать' не найдена или не кликабельна. Локатор: " + ORDER_BUTTON_TOP_LOCATOR);
             throw e;
         }
     }

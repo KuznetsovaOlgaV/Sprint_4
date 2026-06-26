@@ -5,10 +5,8 @@ import org.junit.Test;
 import org.openqa.selenium.WebDriver;
 import org.openqa.selenium.chrome.ChromeDriver;
 import org.openqa.selenium.firefox.FirefoxDriver;
-import ru.praktikum.qa.scooter.pages.PageMainDropDownList;
 import ru.praktikum.qa.scooter.pages.PageOrder;
 
-import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
 import java.util.Arrays;
@@ -19,9 +17,8 @@ import org.junit.runners.Parameterized;
 import org.junit.runners.Parameterized.Parameters;
 
 @RunWith(Parameterized.class)
-public class Tests {
+public class TestPageOrder {
     private WebDriver driver;
-    private PageMainDropDownList pageDropDownList;
     private PageOrder pageOrder;
 
     // Тестовые данные для параметризации
@@ -36,12 +33,12 @@ public class Tests {
     private final boolean isBlackColorSelected;
     private final boolean isGreyColorSelected;
 
-    // Настраиваем браузер через системный параметр, по умолчанию chrome +Firefox
+    // Настраиваем браузер через системный параметр, по умолчанию chrome +firefox
     private String browser = System.getProperty("browser", "chrome");
 
-    public Tests(String name, String surname, String address, String stationName,
-                 String phone, String date, String rentPeriod, String comment,
-                 boolean isBlackColorSelected, boolean isGreyColorSelected) {
+    public TestPageOrder(String name, String surname, String address, String stationName,
+                         String phone, String date, String rentPeriod, String comment,
+                         boolean isBlackColorSelected, boolean isGreyColorSelected) {
         this.name = name;
         this.surname = surname;
         this.address = address;
@@ -82,7 +79,6 @@ public class Tests {
         driver.get("https://qa-scooter.praktikum-services.ru/");
         driver.manage().window().maximize();
 
-        pageDropDownList = new PageMainDropDownList(driver);
         pageOrder = new PageOrder(driver);
     }
 
@@ -93,43 +89,13 @@ public class Tests {
         }
     }
 
-    // Тест для выпадающего списка
-    @Test
-    public void testDropdownInteraction() {
-
-        // Прокрутка к разделу Вопросы о важном
-        pageDropDownList.scrollToImportantQuestionsSection();
-
-        // Нажатие на первую стрелочку выпадающего списка
-        pageDropDownList.clickFirstDropdownArrow();
-
-        // пауза
-        try {
-            Thread.sleep(20);
-        } catch (InterruptedException e) {
-            Thread.currentThread().interrupt();
-        }
-
-        // Проверка видимости текста после нажатия
-        assertTrue("Текст первого выпадающего списка не отображается после нажатия на стрелочку.",
-                pageDropDownList.isFirstDropdownTextVisible());
-
-        // Проверка, что текст не пустой
-        String text = pageDropDownList.getFirstDropdownTextContent();
-        assertFalse("Текст первого выпадающего списка пуст.", text.isEmpty());
-
-        // Проверка текст содержит ожидаемую информацию
-        assertTrue("Текст первого выпадающего списка пуст или не отображается.",
-                !text.trim().isEmpty());
-    }
-
     // Тест заказа через верхнюю кнопку с текущим набором данных
     @Test
     public void testOrderTopButton() {
         System.out.println("Начало теста заказа через верхнюю кнопку");
         System.out.println("Используемые данные: " + name + " " + surname);
 
-        // Нажатие кнопки «Заказать» вверху страницы
+        // Нажатие кнопки Заказать вверху страницы
         pageOrder.clickOrderButtonTop();
 
         // Заполнение формы заказа
